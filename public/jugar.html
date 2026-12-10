@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f1e6cf">
+<title>Sintonizados · Equipos — Jugar</title>
+<link rel="stylesheet" href="style.css?v=21">
+<style>
+  body { overscroll-behavior: none; }
+  .page { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 16px 16px 44px; max-width: 560px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+  .top .wordmark { font-size: 1.4rem; }
+  .me { font-weight: 700; font-size: .8rem; color: var(--ink); background: var(--team, var(--paper)); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+  .me:empty { display: none; }
+  .portada { font-size: 2.4rem; text-align: center; margin-top: 6px; }
+  .screen { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 1.8rem; margin: 0; line-height: 1.1; }
+  h2 { font-size: 1.4rem; margin: 0; line-height: 1.15; }
+  .num { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--ink); background: var(--team); display: inline-flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 900; font-size: .85rem; color: var(--ink); }
+  .team-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .team-pick button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px; font-size: .95rem; border-radius: 14px; border: 2px solid #a8957a; background: var(--team-soft); color: var(--ink); font-weight: 700; font-family: inherit; cursor: pointer; line-height: 1.1; }
+  .team-pick button.sel { background: var(--team); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+  .team-pick small { display: block; font-family: var(--mono); font-weight: 500; font-size: .7rem; letter-spacing: .04em; color: var(--ink-2); margin-top: 2px; }
+  .fine { display: flex; gap: 10px; justify-content: center; }
+  .fine .btn { padding: 10px 20px; font-size: 1.1rem; }
+  .spacer { flex: 1; }
+  .status-line { color: var(--ink-2); font-family: var(--mono); font-size: .8rem; letter-spacing: .06em; text-align: center; }
+  .offline { position: fixed; top: 0; left: 0; right: 0; background: var(--red); color: var(--ink); border-bottom: 2.5px solid var(--ink); text-align: center; padding: 6px; font-weight: 700; z-index: 10; font-size: .85rem; }
+  .link { color: var(--muted); font-size: .85rem; text-align: center; text-decoration: underline; cursor: pointer; }
+  .deck { position: relative; height: 190px; perspective: 1100px; margin: 4px 0; }
+  .deck .stack { position: absolute; inset: 0; border-radius: 18px; background: var(--panel-2); border: 2.5px solid var(--ink); }
+  .deck .stack.s1 { transform: translate(6px, 8px) rotate(2deg); opacity: .7; }
+  .deck .stack.s2 { transform: translate(-5px, 5px) rotate(-1.5deg); opacity: .85; }
+  .deck .anim { position: absolute; inset: 0; animation: draw .55s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes draw { from { transform: translateY(-70px) rotate(-8deg); opacity: 0 } to { transform: none; opacity: 1 } }
+  .deck .anim.out { animation: none; transition: transform .35s, opacity .35s; transform: translateY(-70px) rotate(6deg); opacity: 0; }
+  .pcard { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .6s cubic-bezier(.4,.2,.2,1); cursor: pointer; }
+  .pcard.flipped { transform: rotateY(180deg); }
+  .pcard .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px; background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; box-shadow: 5px 5px 0 var(--ink); transition: visibility 0s .3s; }
+  .pcard .face.back { transform: rotateY(180deg); }
+  .pcard.flipped .face.front, .pcard:not(.flipped) .face.back { visibility: hidden; }
+  .pcard .face .stripe { height: 10px; border-radius: 999px; border: 2px solid var(--ink); }
+  .pcard .face.front .stripe { background: linear-gradient(90deg, var(--tomato) 0 33%, var(--mustard) 33% 66%, var(--mint) 66%); }
+  .pcard .face.back .stripe { background: repeating-linear-gradient(90deg, var(--ink) 0 6px, var(--mustard) 6px 12px); }
+  .pcard .face .lbl { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-top: 6px; }
+  .pcard .face .ends { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.3rem; line-height: 1.1; flex: 1; }
+  .pcard .face .ends span:first-child { text-align: left; } .pcard .face .ends span:last-child { text-align: right; }
+  .pcard .face .ends .arrow { color: var(--tomato); font-style: normal; }
+  .pcard .face .tap { font-size: .75rem; color: var(--muted); text-align: center; font-weight: 600; }
+  .chosen-card { border-radius: 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.2rem; }
+  .chosen-card .arrow { color: var(--tomato); font-style: normal; }
+  .timer { font-family: var(--mono); font-size: 1.1rem; align-self: center; }
+  .timer.low { color: var(--tomato); }
+  .big-txt { margin: 0; font-size: 1rem; font-weight: 500; color: var(--ink-2); line-height: 1.35; }
+  .clue { font-size: 1.25rem; }
+  .sello { width: 96px; height: 96px; margin: 4px auto; border-radius: 50%; background: var(--tomato); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); display: flex; align-items: center; justify-content: center; transform: rotate(-8deg); font-family: var(--display); font-style: italic; font-weight: 900; color: #fff8ea; font-size: 3rem; animation: sello .6s cubic-bezier(.2, 1.6, .4, 1) .9s both; }
+  .sello.cero { background: var(--glass); color: var(--bg); }
+  @keyframes sello { from { transform: rotate(-30deg) scale(1.8) } to { transform: rotate(-8deg) scale(1) } }
+  #screen .dial-labels { font-size: 1.05rem; }
+  .tag-bot { font-family: var(--mono); font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: var(--mustard); border-radius: 5px; padding: 1px 4px; vertical-align: middle; }
+  .volver { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .volver button { font: inherit; font-weight: 700; font-size: .9rem; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--ink); background: var(--team-soft); color: var(--ink); cursor: pointer; }
+  .banda-eq { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 2.5px solid var(--ink); background: var(--team-soft); }
+  .banda-eq .t { flex: 1; font-weight: 700; line-height: 1.2; }
+  .banda-eq .p { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.6rem; }
+  .btn.fijar { font-size: 1.35rem; padding: 18px; }
+  .btn.fijar:disabled { background: var(--panel-2); color: var(--ink-2); box-shadow: none; opacity: 1; }
+  .aviso { background: var(--tomato); color: #fff8ea; border: 2.5px solid var(--ink); border-radius: 12px; padding: 8px 12px; font-weight: 700; text-align: center; animation: pop .3s; }
+  .tabla { display: flex; flex-direction: column; gap: 5px; }
+  .tabla .fila { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 2px solid var(--ink); background: var(--team-soft); font-weight: 700; }
+  .tabla .fila.yo { background: var(--team); box-shadow: 3px 3px 0 var(--ink); }
+  .tabla .fila .n { margin-left: auto; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.3rem; }
+  .tabla .fila .mas { font-family: var(--mono); font-size: .8rem; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div id="offline" class="offline hidden">Reconectando…</div>
+<div class="page">
+  <div class="top"><div class="wordmark" id="logoTap">sintonizados</div><div class="me" id="meTag"></div></div>
+  <button class="btn red hidden" id="secretRedraw" style="width:100%;margin:-6px 0 12px;padding:10px">Cambiar tarjeta (solo organizador)</button>
+  <div class="screen" id="screen"></div>
+</div>
+
+<script src="sala.js?v=21"></script>
+<script src="client.js?v=21"></script>
+<script src="dial.js?v=21"></script>
+<script src="sobremesa-marca.js" data-lugar="abajo-der" data-tono="oscuro"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const numDe = k => 'ABCDEFGHIJ'.indexOf(k) + 1;
+let S = null, view = '', dial = null, pickedTeam = null, lastAimSent = 0, rechazoVisto = null;
+let timerEnd = null;
+function tickTimer() {
+  const el = $('timer');
+  if (!el) return;
+  if (timerEnd == null) { el.textContent = ''; return; }
+  const s = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
+  el.innerHTML = `⏱ <b>${s}</b> s`;
+  el.classList.toggle('low', s <= 10);
+}
+setInterval(tickTimer, 200);
+let logoTaps = 0, logoTimer;
+$('logoTap').addEventListener('click', () => {
+  logoTaps++; clearTimeout(logoTimer); logoTimer = setTimeout(() => { logoTaps = 0; }, 1200);
+  if (logoTaps >= 3) { logoTaps = 0; $('secretRedraw').classList.toggle('hidden'); }
+});
+$('secretRedraw').addEventListener('click', () => {
+  const anim = $('pcardAnim'); if (anim) anim.classList.add('out');
+  setTimeout(() => game.send({ type: 'redraw' }), anim ? 320 : 0);
+  $('secretRedraw').classList.add('hidden');
+});
+
+const game = salaDeUrl() ? connectGame('player', {
+  onState: s => { S = s; timerEnd = s.remainingMs != null ? Date.now() + s.remainingMs : null; render(); tickTimer(); },
+  // La flecha secreta de mi representante (solo llega a mi equipo)
+  onAim: (team, a) => { if (S && S.me && S.me.team === team && view === 'guess-equipo' && dial) dial.set({ needle: a }); },
+  onOpen: () => $('offline').classList.add('hidden'),
+  onClose: () => $('offline').classList.remove('hidden'),
+  onKicked: () => { view = ''; render(); },
+}) : null;
+if (!game) {
+  $('screen').innerHTML = `
+    <h1 class="portada">${marca('vivo')}</h1>
+    <div class="bands"></div>
+    <div class="stack" style="margin-top:6px">
+      <p class="muted" style="text-align:center;margin:0">Escribe el código de sala que aparece en la pantalla</p>
+      <input id="salaInput" class="input" placeholder="Código (ej. 4KZP)" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;text-align:center;letter-spacing:.2em;font-size:1.4rem">
+      <button class="btn big block red" id="salaBtn">Entrar a la sala</button>
+    </div>`;
+  const ir = () => {
+    const c = $('salaInput').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!c) { $('salaInput').focus(); return; }
+    location.search = '?sala=' + c;
+  };
+  $('salaBtn').onclick = ir;
+  $('salaInput').addEventListener('keydown', e => { if (e.key === 'Enter') ir(); });
+}
+
+function screen(html, key) {
+  if (key !== view) {
+    if (view) estatica(260);
+    if (view && /^(psy-pick|guess-rep)/.test(key) && navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    $('screen').innerHTML = html; view = key; dial = null; return true;
+  }
+  return false;
+}
+function mountDial(id, opts) { if (!dial) dial = createDial($(id), opts); return dial; }
+const teamName = k => esc(S.teams[k] ? S.teams[k].name : '');
+const chip = k => `<span class="team-${k}" style="display:contents"><span class="num">${numDe(k)}</span></span>`;
+// Flechas ya fijadas, para dibujarlas en el dial
+const marcasDe = () => Object.entries(S.fijas || {}).map(([k, f]) => ({ key: S.round + k, angle: f.angle, color: colorEquipo(k), label: String(numDe(k)) }));
+const zonasDe = sin => Object.entries(S.fijas || {}).filter(([k]) => k !== sin).map(([, f]) => [f.angle - S.separacion, f.angle + S.separacion]);
+const lugarLibre = (a, sin) => Object.entries(S.fijas || {}).every(([k, f]) => k === sin || Math.abs(f.angle - a) >= S.separacion);
+
+function teamPickHTML() {
+  return S.teamKeys.map(k => {
+    const n = S.players.filter(p => p.team === k).length;
+    return `<button type="button" class="team-${k} ${pickedTeam === k ? 'sel' : ''}" data-pick="${k}"><span class="num">${numDe(k)}</span><span>${teamName(k)}<small>${n} persona${n === 1 ? '' : 's'}</small></span></button>`;
+  }).join('');
+}
+
+function render() {
+  if (!S) return;
+  const me = S.me;
+  $('meTag').className = 'me ' + (me ? `team-${me.team}` : '');
+  $('meTag').textContent = me ? `${me.name} · ${S.teams[me.team].name}` : '';
+
+  // ---- unirse ----
+  if (!me) {
+    if (!S.teamKeys.includes(pickedTeam)) pickedTeam = null;
+    if (screen(`
+      <h1 class="portada">${marca('vivo')}</h1>
+      <div class="bands"></div>
+      <p class="muted" style="text-align:center;margin:4px 0 0">Sala <b>${esc(S.sala)}</b> · revisa que sea el mismo código de la pantalla</p>
+      <div class="stack" style="margin-top:4px">
+        <input id="name" class="input" placeholder="Tu nombre" maxlength="24" autocomplete="off" value="${esc(localStorage.getItem('wl_name') || '')}">
+        <div class="muted" style="font-size:.85rem;margin-bottom:-4px">Elige tu equipo (tu mesa):</div>
+        <div class="team-pick" id="teamPick"></div>
+        <button class="btn big block red" id="joinBtn">Entrar a la sala</button>
+        <div id="volver" class="stack hidden" style="gap:8px;margin-top:6px">
+          <p class="muted" style="text-align:center;margin:0;font-size:.9rem">¿Ya estabas jugando? Toca tu nombre y recuperas tu lugar:</p>
+          <div class="volver" id="volverLista"></div>
+        </div>
+      </div>`, 'join')) {
+      $('joinBtn').onclick = () => {
+        const name = $('name').value.trim();
+        if (!name) { $('name').focus(); return; }
+        const yaEstaba = S.players.some(p => !p.bot && p.name.trim().toLowerCase() === name.toLowerCase());
+        if (!pickedTeam && !yaEstaba) { alert('Elige tu equipo'); return; }
+        localStorage.setItem('wl_name', name);
+        game.send({ type: 'join', name, team: pickedTeam, playerId: game.pid() });
+      };
+      $('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+      $('teamPick').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { pickedTeam = b.dataset.pick; render(); } });
+    }
+    $('teamPick').innerHTML = teamPickHTML();
+    const sinSenal = S.phase === 'lobby' ? [] : S.players.filter(p => !p.bot && !p.connected);
+    $('volver').classList.toggle('hidden', !sinSenal.length);
+    $('volverLista').innerHTML = sinSenal.map(p => `<button type="button" class="team-${p.team}" data-nombre="${esc(p.name)}">${esc(p.name)}</button>`).join('');
+    $('volverLista').querySelectorAll('[data-nombre]').forEach(b => b.onclick = () => { $('name').value = b.dataset.nombre; $('joinBtn').click(); });
+    return;
+  }
+
+  const mt = me.team;
+  const banda = `<div class="banda-eq team-${mt}">${chip(mt)}<span class="t">${teamName(mt)}</span><span class="p">${S.teams[mt].score}</span></div>`;
+
+  // ---- sala de espera ----
+  if (S.phase === 'lobby') {
+    if (screen(`
+      <div class="card center stack">
+        <div class="pill">Sala abierta</div>
+        <h2>¡Listo, <span class="team-${mt} team-color">${esc(me.name)}</span>!</h2>
+        <p class="muted" style="margin:0">Estás en <b class="team-${mt} team-color">${teamName(mt)}</b>. El juego empieza en la pantalla.</p>
+        <div class="eq" style="font-size:2rem;color:var(--tomato);justify-content:center;align-self:center"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="card stack" style="gap:6px">
+        <b>¿Cómo se juega?</b>
+        <p class="big-txt" style="font-size:.92rem">En cada ronda un equipo es el <b>psíquico</b>: todos ven el objetivo y dan una pista juntos. Los demás equipos mueven su flecha <b>al mismo tiempo</b> con su representante (cambia cada ronda). Al <b>fijarla</b> aparta ese lugar: nadie puede fijar a menos de ${S.separacion}° de otra flecha. <b>¡El que fija primero gana el lugar!</b> Puntos: 4 / 3 / 2. El psíquico gana +${S.psiPorEquipo} por cada equipo que atine.</p>
+      </div>
+      <div class="spacer"></div>
+      <details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Cambiar de equipo</summary><div class="team-pick" id="teamPick" style="margin-top:10px"></div></details>
+      <div class="row" style="justify-content:center"><span class="link" id="leave">Salir</span></div>`, 'lobby')) {
+      $('leave').onclick = () => { game.send({ type: 'leave' }); game.forget(); };
+      $('teamPick').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) game.send({ type: 'join', name: me.name, team: b.dataset.pick }); });
+    }
+    pickedTeam = mt;
+    $('teamPick').innerHTML = teamPickHTML();
+    return;
+  }
+
+  // ---- fin ----
+  if (S.phase === 'finished') {
+    const keys = S.teamKeys.filter(k => S.players.some(p => p.team === k) || S.teams[k].score).sort((a, b) => S.teams[b].score - S.teams[a].score);
+    const lugar = keys.findIndex(k => S.teams[k].score === S.teams[mt].score) + 1;
+    screen(`
+      <div class="card center stack">
+        <div class="pill">Fin del juego</div>
+        <h1>${lugar === 1 ? '🏆 ¡Ganaron!' : `Quedaron en ${lugar}° lugar`}</h1>
+        <p class="muted" style="margin:0">${S.teams[mt].score} puntos para ${teamName(mt)}</p>
+      </div>
+      <div class="tabla">${keys.map((k, i) => `<div class="fila team-${k} ${k === mt ? 'yo' : ''}">${chip(k)}${teamName(k)}<span class="n">${S.teams[k].score}</span></div>`).join('')}</div>
+      <div class="spacer"></div>
+      <div class="status-line">Esperando a la pantalla para jugar de nuevo…</div>`, 'finished');
+    return;
+  }
+
+  const head = `<div class="row" style="justify-content:space-between;align-items:center"><span class="pill">Ronda ${S.round} de ${S.totalRounds}</span><span class="muted" style="font-weight:600;font-size:.85rem">Psíquico: <b class="team-${S.psyTeam} team-color">${teamName(S.psyTeam)}</b></span></div>`;
+  const card = S.card || { izquierda: '', derecha: '' };
+  const pista = S.clue ? `<div class="center"><span class="clue">“${esc(S.clue)}”</span></div>` : '';
+  const soyPsi = mt === S.psyTeam;
+
+  // ---- equipo psíquico: tarjeta, lado, objetivo y pista (lo puede hacer cualquiera del equipo) ----
+  if (S.phase === 'psychic') {
+    if (soyPsi && !S.side) {
+      const sides = S.cardSides || { lado1: { izquierda: '', derecha: '' }, lado2: { izquierda: '', derecha: '' } };
+      const face = (k, cls, lbl) => `<div class="face ${cls}"><div class="stripe"></div><div class="lbl">${lbl}</div><div class="ends"><span><span class="arrow">◀</span> ${esc(sides[k].izquierda)}</span><span>${esc(sides[k].derecha)} <span class="arrow">▶</span></span></div><div class="tap">Toca la tarjeta para ver el otro lado</div></div>`;
+      if (screen(`
+        ${head}
+        <div class="card center" style="padding:12px"><div class="pill">🔮 Su equipo es el psíquico</div><h2 style="margin-top:8px">Elijan un lado de la tarjeta</h2><p class="muted" style="margin:6px 0 0;font-size:.88rem">Lo puede hacer cualquiera del equipo. Después todos verán el objetivo.</p></div>
+        <div class="deck"><div class="stack s1"></div><div class="stack s2"></div><div class="anim" id="pcardAnim"><div class="pcard" id="pcard">${face('lado1', 'front', 'Lado 1')}${face('lado2', 'back', 'Lado 2')}</div></div></div>
+        <button class="btn big block red" id="useSide">Usar este lado</button>
+        <button class="btn ghost block" id="flip">Voltear tarjeta</button>`, 'psy-pick-' + sides.lado1.izquierda + '|' + sides.lado2.izquierda)) {
+        const pc = $('pcard');
+        const flip = () => pc.classList.toggle('flipped');
+        pc.onclick = flip; $('flip').onclick = flip;
+        $('useSide').onclick = () => game.send({ type: 'chooseSide', side: pc.classList.contains('flipped') ? 'lado2' : 'lado1' });
+      }
+      return;
+    }
+    if (soyPsi) {
+      const c = S.cardSides ? S.cardSides[S.side] : card;
+      if (screen(`
+        ${head}
+        <div class="chosen-card"><span><span class="arrow">◀</span> ${esc(c.izquierda)}</span><span>${esc(c.derecha)} <span class="arrow">▶</span></span></div>
+        <div id="dialP"></div>
+        <p class="muted center" style="margin:0;font-size:.88rem">Todo su equipo ve este objetivo. Pónganse de acuerdo en una pista que lo ubique entre los dos extremos. <b>Ganan +${S.psiPorEquipo} por cada equipo que atine</b>: ¡que sea clara para todos!</p>
+        <input id="clue" class="input" placeholder="La pista del equipo" maxlength="200" autocomplete="off">
+        <button class="btn big block red" id="begin">¡Mandar pista e iniciar!</button>
+        <div class="status-line">La manda una sola persona del equipo</div>`, 'psy-target')) {
+        let armado = false;
+        $('begin').onclick = () => {
+          if (!$('clue').value.trim()) { $('clue').focus(); return; }
+          if (!armado) { armado = true; $('begin').textContent = '¿Seguro? Toca otra vez para mandarla'; $('begin').classList.replace('red', 'mustard'); setTimeout(() => { if ($('begin')) { armado = false; $('begin').textContent = '¡Mandar pista e iniciar!'; $('begin').classList.replace('mustard', 'red'); } }, 3000); return; }
+          game.send({ type: 'beginGuess', clue: $('clue').value });
+        };
+        const d = mountDial('dialP', { wedge: S.wedge });
+        $('dialP').querySelector('.dial-labels').style.display = 'none';
+        d.set({ needle: null, target: S.target, covered: true, left: c.izquierda, right: c.derecha });
+        setTimeout(() => d.set({ covered: false }), 80);
+      }
+      return;
+    }
+    screen(`
+      ${head}
+      <div class="card center stack">
+        <div style="font-size:2.4rem" class="pulse">🔮</div>
+        <h2><span class="team-${S.psyTeam} team-color">${teamName(S.psyTeam)}</span> ${S.side ? 'está pensando su pista' : 'está eligiendo la tarjeta'}</h2>
+        <p class="muted" style="margin:0">Cuando manden la pista, todos los equipos adivinan al mismo tiempo. Su representante mueve la flecha; ustedes ayúdenle.</p>
+      </div>
+      ${banda}`, 'psy-wait-' + !!S.side);
+    return;
+  }
+
+  // ---- adivinando ----
+  if (S.phase === 'guessing') {
+    const juego = S.guessTeams.includes(mt);
+    const rep = S.reps[mt];
+    const fija = S.fijas[mt];
+    const soyRep = juego && rep && rep.id === me.id && !fija;
+    const nf = Object.keys(S.fijas).length, total = S.guessTeams.length;
+    const cuenta = `<div class="status-line"><span id="cuenta"></span> · <span class="timer" id="timer"></span></div>`;
+    const pintaCuenta = () => { if ($('cuenta')) $('cuenta').textContent = `${nf} de ${total} equipos fijaron`; };
+
+    if (soyRep) {
+      const fresh = screen(`
+        ${head}
+        ${pista}
+        <div class="pill" style="align-self:center;background:var(--team);color:var(--ink)">🎯 Eres el representante de ${teamName(mt)}</div>
+        <div id="dialG"></div>
+        <div class="fine"><button class="btn ghost" id="minus">◀ −1</button><button class="btn ghost" id="plus">+1 ▶</button></div>
+        <div id="avisoLugar"></div>
+        <button class="btn big block red fijar" id="lock">📌 Fijar aquí</button>
+        ${cuenta}
+        <p class="muted center" style="margin:0;font-size:.82rem">Solo tu equipo ve tu flecha. Cuando la fijes, aparece en la pantalla y aparta ese lugar (lo rayado ya está apartado). <b>Si se acaba el tiempo, se queda en el lugar libre más cercano.</b></p>`, 'guess-rep');
+      pintaCuenta();
+      if (fresh) {
+        const enviar = a => { game.send({ type: 'aim', angle: a }); };
+        const d = mountDial('dialG', {
+          interactive: true, wedge: S.wedge,
+          onChange: a => { revisarLugar(); const now = Date.now(); if (now - lastAimSent > 150) { lastAimSent = now; enviar(a); } },
+          onEnd: a => { revisarLugar(); enviar(a); },
+        });
+        d.set({ needle: S.miAim != null ? S.miAim : 90, needleColor: colorEquipo(mt), needleLabel: String(numDe(mt)) });
+        const paso = delta => { const a = Math.max(0, Math.min(180, Math.round((dial.get().needle + delta) * 10) / 10)); dial.set({ needle: a }); revisarLugar(); enviar(a); };
+        $('minus').onclick = () => paso(-1);
+        $('plus').onclick = () => paso(1);
+        $('lock').onclick = () => { const a = dial.get().needle; if (!lugarLibre(a, mt)) return revisarLugar(true); game.send({ type: 'lock', angle: a }); $('lock').disabled = true; $('lock').textContent = 'Fijando…'; };
+      }
+      dial.set({ target: null, covered: true, left: card.izquierda, right: card.derecha, marcas: marcasDe(), zonas: zonasDe(mt) });
+      // Si alguien me ganó el lugar justo antes de fijar, el servidor lo rechaza
+      if (S.rechazo && S.rechazo !== rechazoVisto) { rechazoVisto = S.rechazo; if (navigator.vibrate) navigator.vibrate(200); $('lock').disabled = false; $('lock').textContent = '📌 Fijar aquí'; revisarLugar(true); }
+      else revisarLugar();
+      return;
+    }
+
+    if (soyPsi) {
+      if (screen(`
+        ${head}
+        ${pista}
+        <div class="card center" style="padding:12px"><h2>🔮 Ustedes son el psíquico</h2><p class="muted" style="margin:6px 0 0;font-size:.9rem">Miren cómo van cayendo las flechas. ¡Ni una pista extra!</p></div>
+        <div id="dialW"></div>
+        ${cuenta}
+        ${banda}`, 'guess-psi')) {}
+      pintaCuenta();
+      const d = mountDial('dialW', { wedge: S.wedge });
+      d.set({ needle: null, target: S.target, covered: false, left: card.izquierda, right: card.derecha, marcas: marcasDe() });
+      return;
+    }
+
+    // Mi equipo: vemos la flecha secreta del representante en vivo (o la ya fijada)
+    if (screen(`
+      ${head}
+      ${pista}
+      <div class="card center" style="padding:12px" id="repInfo"></div>
+      <div id="dialE"></div>
+      ${cuenta}
+      ${banda}`, 'guess-equipo')) {}
+    pintaCuenta();
+    $('repInfo').innerHTML = !juego ? '<h2>Esta ronda no juegan</h2><p class="muted" style="margin:6px 0 0">Su equipo no tenía a nadie conectado al empezar.</p>'
+      : fija ? `<h2>🔒 ¡Fijaron!</h2><p class="muted" style="margin:6px 0 0">${esc(fija.by || '')} fijó la flecha de ${teamName(mt)}. Ahora a esperar a los demás.</p>`
+      : `<h2>🎯 ${esc(rep ? rep.name : '…')} mueve su flecha</h2><p class="muted" style="margin:6px 0 0">Díganle dónde ponerla… ¡y que la fije antes que les ganen el lugar!</p>`;
+    const d = mountDial('dialE', { wedge: S.wedge });
+    const patch = { target: null, covered: true, left: card.izquierda, right: card.derecha, marcas: marcasDe(), zonas: fija ? [] : zonasDe(mt) };
+    if (fija || !juego) patch.needle = null;
+    else { patch.needleColor = colorEquipo(mt); patch.needleLabel = String(numDe(mt)); patch.needle = S.miAim != null ? S.miAim : 90; }
+    d.set(patch);
+    return;
+  }
+
+  // ---- revelación ----
+  if (S.phase === 'reveal') {
+    const r = S.result;
+    const mia = r.filas.find(f => f.team === mt);
+    const misPts = soyPsi ? r.psy.pts : mia ? mia.pts : 0;
+    const titulo = soyPsi ? (r.psy.aciertos ? `¡${r.psy.aciertos} equipo${r.psy.aciertos === 1 ? '' : 's'} les atinaron!` : 'Nadie les atinó…')
+      : !mia ? 'Esta ronda no jugaron' : mia.pts === 4 ? '¡En la frecuencia!' : mia.pts === 3 ? '¡Casi en la frecuencia!' : mia.pts === 2 ? 'Se oye algo…' : 'Pura estática';
+    const fresh = screen(`
+      ${head}
+      <div class="card center stack" style="gap:6px">
+        <div class="sello ${misPts ? '' : 'cero'}">+${misPts}</div>
+        <h1 class="pop">${titulo}</h1>
+        ${soyPsi ? `<div class="big-txt">+${S.psiPorEquipo} por cada equipo que sumó</div>` : mia && mia.auto ? '<div class="big-txt">⏱ Su flecha se quedó por tiempo</div>' : ''}
+        ${pista}
+      </div>
+      <div id="dialR"></div>
+      <div class="tabla">${r.filas.slice().reverse().map(f => `<div class="fila team-${f.team} ${f.team === mt ? 'yo' : ''}">${chip(f.team)}${teamName(f.team)}<span class="n">+${f.pts}</span></div>`).join('')}
+        <div class="fila team-${r.psy.team} ${r.psy.team === mt ? 'yo' : ''}">${chip(r.psy.team)}${teamName(r.psy.team)} <span class="mas">🔮</span><span class="n">+${r.psy.pts}</span></div></div>
+      ${banda}
+      ${soyPsi ? `<button class="btn big block red" id="next">${S.nextPsyTeam ? 'Siguiente ronda ▶' : 'Ver resultados'}</button>` : '<div class="status-line">La siguiente ronda la inicia la pantalla o el equipo psíquico.</div>'}`, 'reveal-' + S.round);
+    if (fresh && soyPsi) $('next').onclick = () => game.send({ type: 'next' });
+    const d = mountDial('dialR', { wedge: S.wedge });
+    const base = { needle: null, target: r.target, left: card.izquierda, right: card.derecha, marcas: marcasDe() };
+    if (fresh) { d.set({ ...base, covered: true }); setTimeout(() => d.set({ covered: false }), 60); }
+    else d.set({ ...base, covered: false });
+    return;
+  }
+}
+
+// ¿La flecha del representante está en un lugar apartado? Se avisa y se apaga "Fijar"
+function revisarLugar(forzar) {
+  if (!dial || !$('lock') || !S || !S.me) return;
+  const a = dial.get().needle;
+  const ok = lugarLibre(a, S.me.team);
+  if ($('lock').textContent !== 'Fijando…' || forzar) {
+    $('lock').disabled = !ok;
+    $('lock').textContent = ok ? '📌 Fijar aquí' : '🚫 Ese lugar ya está apartado';
+  }
+  $('avisoLugar').innerHTML = forzar && !ok ? '<div class="aviso">¡Te ganaron ese lugar! Mueve tu flecha.</div>' : '';
+}
+</script>
+</body>
+</html>

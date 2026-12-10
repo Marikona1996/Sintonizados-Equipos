@@ -1,0 +1,13 @@
+{
+  "name": "sintonizados-equipos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node servidor-local.mjs",
+    "local": "node servidor-local.mjs",
+    "mazos": "node armar-mazos.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
