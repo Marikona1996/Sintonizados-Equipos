@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sintonizados · Equipos — Pantalla</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <style>
   /* Escenario de 1280×720 que se escala para llenar la ventana (igual que Sintonizados). */
   html.tv, html.tv body { height: 100%; overflow: hidden; }
@@ -213,7 +213,9 @@
         <div class="equipos-grid" id="equiposGrid"></div>
         <div class="card ajustes">
           <div class="grupo"><span class="etq">Equipos</span><div class="seg" id="segEquipos"></div></div>
-          <div class="grupo"><span class="etq">Vueltas</span><div class="seg" id="segVueltas"></div></div>
+          <div class="grupo"><span class="etq">Jugar por</span><div class="seg" id="segModo"></div></div>
+          <div class="grupo" id="grupoVueltas"><span class="etq">Vueltas</span><div class="seg" id="segVueltas"></div></div>
+          <div class="grupo" id="grupoMinutos"><span class="etq">Minutos</span><div class="seg" id="segMinutos"></div></div>
           <div class="grupo"><span class="etq">Mazo</span><div class="seg" id="segMazo"></div></div>
           <div class="bots">
             <button class="btn fantasma" id="testBtn" title="Llena cada equipo con bots y arranca para probar sin celulares">🤖 Partida de prueba</button>
@@ -283,11 +285,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="sala.js?v=21"></script>
-<script src="mazos.js?v=21"></script>
-<script src="motor.js?v=21"></script>
-<script src="client.js?v=21"></script>
-<script src="dial.js?v=21"></script>
+<script src="sala.js?v=22"></script>
+<script src="mazos.js?v=22"></script>
+<script src="motor.js?v=22"></script>
+<script src="client.js?v=22"></script>
+<script src="dial.js?v=22"></script>
 <script src="sobremesa-marca.js" data-lugar="abajo-izq" data-tono="oscuro"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -308,6 +310,13 @@ ajustarEscenario();
 
 let timerEnd = null;
 function tickTimer() {
+  const rj = $('relojJuego');
+  if (rj) {
+    const s = Math.max(0, Math.ceil((Number(rj.dataset.fin) - Date.now()) / 1000));
+    rj.textContent = s > 0 ? `⏱ QUEDAN ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '⏱ TIEMPO CUMPLIDO · ÚLTIMA RONDA';
+    rj.style.color = s <= 60 ? 'var(--tomato)' : '';
+    rj.style.fontWeight = '700';
+  }
   const ep = $('esperaPsi');
   if (ep) ep.textContent = Math.max(0, Math.ceil((Number(ep.dataset.fin) - Date.now()) / 1000));
   const el = $('timer');
@@ -437,13 +446,18 @@ function renderLobby() {
   }
   const seg = (vals, cur, attr, fmt = v => v) => vals.map(v => `<button type="button" ${attr}="${v}" class="${cur === v ? 'si' : ''}">${fmt(v)}</button>`).join('');
   $('segEquipos').innerHTML = seg([3, 4, 5, 6, 7, 8, 9, 10], S.settings.numTeams, 'data-equipos');
+  const tiempo = S.settings.modo === 'tiempo';
+  $('segModo').innerHTML = seg(['vueltas', 'tiempo'], S.settings.modo || 'vueltas', 'data-modo', v => v === 'tiempo' ? '⏱ Tiempo' : 'Vueltas');
   $('segVueltas').innerHTML = seg([1, 2, 3], S.settings.vueltas, 'data-vueltas');
+  $('segMinutos').innerHTML = seg([10, 15, 20, 30, 45], S.settings.minutos, 'data-minutos');
+  $('grupoVueltas').classList.toggle('hidden', tiempo);
+  $('grupoMinutos').classList.toggle('hidden', !tiempo);
   const nombreMazo = d => d.id === '02_spicy' ? 'Spicy 🌶' : esc(d.nombre);
   $('segMazo').innerHTML = (S.decks || []).map(d => `<button type="button" data-deck="${d.id}" title="${esc(d.descripcion)}" class="${S.settings.deck === d.id ? 'si' : ''}">${nombreMazo(d)}</button>`).join('');
   const conGente = keys.filter(k => S.players.some(p => p.team === k)).length;
   $('startBtn').disabled = conGente < 2;
   const rondas = conGente * S.settings.vueltas;
-  $('startBtn').textContent = conGente >= 2 ? `Empezar · ${rondas} rondas ▶` : 'Empezar ▶';
+  $('startBtn').textContent = conGente < 2 ? 'Empezar ▶' : tiempo ? `Empezar · ${S.settings.minutos} min ▶` : `Empezar · ${rondas} rondas ▶`;
 }
 
 // Marcador: un recuadro por equipo con número, nombre, puntos y qué está haciendo
@@ -477,7 +491,8 @@ function renderJuego() {
   if (!dial) dial = createDial($('dialHost'), { wedge: S.wedge });
   $('gameSala').textContent = 'SALA ' + S.sala;
   const psyT = S.teams[S.psyTeam] || { name: '' };
-  $('gameInfo').innerHTML = `RONDA ${S.round} DE ${S.totalRounds} · PSÍQUICO: <span class="team-${S.psyTeam} team-color" style="font-weight:700">${esc(psyT.name)}</span>`;
+  const reloj = S.restanteJuegoMs == null ? `DE ${S.totalRounds}` : `· <span id="relojJuego" data-fin="${Date.now() + S.restanteJuegoMs}"></span>`;
+  $('gameInfo').innerHTML = `RONDA ${S.round} ${reloj} · PSÍQUICO: <span class="team-${S.psyTeam} team-color" style="font-weight:700">${esc(psyT.name)}</span>`;
   renderMarcador();
 
   const marcas = Object.entries(S.fijas || {}).map(([k, f]) => ({ key: S.round + k, angle: f.angle, color: colorEquipo(k), label: String(numDe(k)) }));
@@ -515,7 +530,7 @@ function renderJuego() {
       `<div class="resumen-psi"><span><span ${tc}><b>${esc(psyT.name)}</b></span> (psíquicos): ${r.psy.aciertos} equipo${r.psy.aciertos === 1 ? '' : 's'} atinaron</span><span class="sello-chico" style="--d:${d}s">+${r.psy.pts}</span></div>` +
       (S.clue ? `<p>La pista era <b>“${esc(S.clue)}”</b></p>` : '');
     const sig = S.nextPsyTeam ? S.teams[S.nextPsyTeam] : null;
-    pie = sig ? `SIGUE DE PSÍQUICO: ${esc(sig.name)}` : '🏁 ÚLTIMA RONDA';
+    pie = sig ? `SIGUE DE PSÍQUICO: ${esc(sig.name)}` : S.restanteJuegoMs != null ? '🏁 SE ACABÓ EL TIEMPO' : '🏁 ÚLTIMA RONDA';
     controls = `<button class="btn red mediano" id="nextBtn">${sig ? 'Siguiente ronda ▶' : 'Ver resultados ▶'}</button>`;
   }
   timerEnd = S.remainingMs != null ? Date.now() + S.remainingMs : null;
@@ -575,6 +590,10 @@ document.addEventListener('click', e => {
   if (e.target.id === 'revealBtn' && confirm('¿Cerrar la ronda ya? Los equipos que no fijaron se quedan donde tengan su flecha.')) game.send({ type: 'forceReveal' });
   const eq = e.target.closest('[data-equipos]');
   if (eq) { $('equiposGrid').dataset.n = ''; game.send({ type: 'setup', numTeams: Number(eq.dataset.equipos) }); }
+  const mo = e.target.closest('[data-modo]');
+  if (mo) game.send({ type: 'setup', modo: mo.dataset.modo });
+  const mi = e.target.closest('[data-minutos]');
+  if (mi) game.send({ type: 'setup', minutos: Number(mi.dataset.minutos) });
   const vu = e.target.closest('[data-vueltas]');
   if (vu) game.send({ type: 'setup', vueltas: Number(vu.dataset.vueltas) });
   const dk = e.target.closest('[data-deck]');

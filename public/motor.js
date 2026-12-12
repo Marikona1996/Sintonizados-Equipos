@@ -63,7 +63,7 @@ window.MotorSintonizados = (() => {
   const GUARDADO = 'sin_tele_equipos';
 
   function crear(opc) {
-    const room = { code: opc.sala, guessTimer: null, revealTimer: null, botTimer: null, botKey: null, botAt: null, botLocks: [], lastSavedPhase: null };
+    const room = { code: opc.sala, finTimer: null, guessTimer: null, revealTimer: null, botTimer: null, botKey: null, botAt: null, botLocks: [], lastSavedPhase: null };
     let state = null;
 
     const hostClient = { role: 'host', playerId: null, send: msg => opc.alHost(msg) };
@@ -79,10 +79,12 @@ window.MotorSintonizados = (() => {
         settings: {
           numTeams: (keep && state.settings.numTeams) || 7,
           vueltas: (keep && state.settings.vueltas) || 2,
+          modo: (keep && state.settings.modo) || 'vueltas',   // vueltas | tiempo
+          minutos: (keep && state.settings.minutos) || 20,
           deck: (keep && state.settings.deck) || (listDecks()[0] || {}).id || '',
         },
         teams, players: keep ? state.players : {},
-        order: [], roundIdx: 0, round: 0, psyTeam: null,
+        order: [], roundIdx: 0, finJuego: null, round: 0, psyTeam: null,
         card: null, side: null, target: null, clue: '', deadline: null,
         guessTeams: [], reps: {}, guesses: {}, aims: {}, rechazo: {},
         result: null, history: [],
@@ -184,6 +186,8 @@ window.MotorSintonizados = (() => {
       state.guessTeams = []; state.reps = {}; state.guesses = {}; state.aims = {}; state.rechazo = {};
     }
     function startRound() {
+      // Por tiempo los equipos psíquicos siguen rotando hasta que se acabe el reloj
+      if (porReloj()) { const eq = equiposConGente(); while (eq.length && state.order.length < state.roundIdx + eq.length + 1) state.order.push(...eq); }
       // Se brinca a los equipos que se quedaron sin gente
       while (state.roundIdx < state.order.length && !teamPlayers(state.order[state.roundIdx], false).length) state.roundIdx++;
       if (state.roundIdx >= state.order.length) return finishGame();
@@ -193,14 +197,31 @@ window.MotorSintonizados = (() => {
       drawCard();
       state.phase = 'psychic';
     }
-    function nextRound() { state.roundIdx++; startRound(); }
-    function finishGame() { clearTimers(); state.phase = 'finished'; }
+    // ---------- modo por tiempo: al acabarse el reloj, se termina la ronda en curso y ya no empieza otra ----------
+    const porReloj = () => state.settings.modo === 'tiempo' && !!state.finJuego;
+    const tiempoAgotado = () => porReloj() && Date.now() >= state.finJuego;
+    function armFinTimer() {
+      if (room.finTimer) { clearTimeout(room.finTimer); room.finTimer = null; }
+      if (!porReloj() || state.phase === 'lobby' || state.phase === 'finished') return;
+      const ms = state.finJuego - Date.now();
+      if (ms <= 0) return;
+      // Avisa a todos cuando se acaba el tiempo (para que la pantalla diga "última ronda")
+      room.finTimer = setTimeout(() => { room.finTimer = null; broadcast(); }, Math.min(ms + 50, 2 ** 31 - 1));
+    }
+    function nextRound() {
+      if (tiempoAgotado()) return finishGame();
+      state.roundIdx++;
+      startRound();
+    }
+    function finishGame() { clearTimers(); if (room.finTimer) { clearTimeout(room.finTimer); room.finTimer = null; } state.phase = 'finished'; }
     function startGame() {
       for (const k of LLAVES) state.teams[k].score = 0;
       for (const p of Object.values(state.players)) p.yaRep = false;
       const eq = equiposConGente();
       state.order = [];
-      for (let v = 0; v < state.settings.vueltas; v++) state.order.push(...eq);
+      const tiempo = state.settings.modo === 'tiempo';
+      state.finJuego = tiempo ? Date.now() + state.settings.minutos * 60000 : null;
+      for (let v = 0; v < (tiempo ? 1 : state.settings.vueltas); v++) state.order.push(...eq);
       state.roundIdx = 0;
       state.history = [];
       startRound();
@@ -382,9 +403,10 @@ window.MotorSintonizados = (() => {
         teams: state.teams,
         players: Object.values(state.players).sort((a, b) => a.joinedAt - b.joinedAt),
         round: state.round,
-        totalRounds: state.order.length,
+        totalRounds: porReloj() ? null : state.order.length,
+        restanteJuegoMs: porReloj() ? Math.max(0, state.finJuego - Date.now()) : null,
         psyTeam: state.psyTeam,
-        nextPsyTeam: state.order[state.roundIdx + 1] || null,
+        nextPsyTeam: tiempoAgotado() ? null :  state.order[state.roundIdx + 1] || null,
         card: state.phase === 'lobby' || (state.phase === 'psychic' && !enPsi) ? null : activeSide(),
         cardSides: enPsi && state.phase === 'psychic' ? state.card : null,
         side: state.side,
@@ -410,6 +432,7 @@ window.MotorSintonizados = (() => {
       };
     }
     function broadcast() {
+      armFinTimer();
       planBots();
       saveState();
       for (const c of clients()) c.send({ type: 'state', state: viewFor(c) });
@@ -511,6 +534,8 @@ window.MotorSintonizados = (() => {
           const act = llavesActivas(), n = k => Object.values(state.players).filter(p => p.team === k).length;
           for (const p of Object.values(state.players)) if (!act.includes(p.team)) p.team = act.slice().sort((a, b) => n(a) - n(b))[0];
         }
+        if (msg.modo === 'vueltas' || msg.modo === 'tiempo') state.settings.modo = msg.modo;
+        if (msg.minutos) state.settings.minutos = Math.max(5, Math.min(120, Number(msg.minutos) | 0));
         if (msg.vueltas) state.settings.vueltas = Math.max(1, Math.min(4, Number(msg.vueltas) | 0));
         if (msg.deck && listDecks().some(d => d.id === msg.deck)) state.settings.deck = msg.deck;
         return broadcast();
@@ -557,6 +582,7 @@ window.MotorSintonizados = (() => {
       }
       if (type === 'reset') {
         clearTimers();
+        if (room.finTimer) { clearTimeout(room.finTimer); room.finTimer = null; }
         state = freshState(true);
         return broadcast();
       }
