@@ -535,7 +535,7 @@ window.MotorSintonizados = (() => {
           for (const p of Object.values(state.players)) if (!act.includes(p.team)) p.team = act.slice().sort((a, b) => n(a) - n(b))[0];
         }
         if (msg.modo === 'vueltas' || msg.modo === 'tiempo') state.settings.modo = msg.modo;
-        if (msg.minutos) state.settings.minutos = Math.max(5, Math.min(120, Number(msg.minutos) | 0));
+        if (msg.minutos) state.settings.minutos = Math.max(1, Math.min(300, Number(msg.minutos) | 0));
         if (msg.vueltas) state.settings.vueltas = Math.max(1, Math.min(4, Number(msg.vueltas) | 0));
         if (msg.deck && listDecks().some(d => d.id === msg.deck)) state.settings.deck = msg.deck;
         return broadcast();

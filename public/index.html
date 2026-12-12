@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sintonizados · Equipos — Pantalla</title>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <style>
   /* Escenario de 1280×720 que se escala para llenar la ventana (igual que Sintonizados). */
   html.tv, html.tv body { height: 100%; overflow: hidden; }
@@ -215,7 +215,7 @@
           <div class="grupo"><span class="etq">Equipos</span><div class="seg" id="segEquipos"></div></div>
           <div class="grupo"><span class="etq">Jugar por</span><div class="seg" id="segModo"></div></div>
           <div class="grupo" id="grupoVueltas"><span class="etq">Vueltas</span><div class="seg" id="segVueltas"></div></div>
-          <div class="grupo" id="grupoMinutos"><span class="etq">Minutos</span><div class="seg" id="segMinutos"></div></div>
+          <div class="grupo" id="grupoMinutos"><span class="etq">Tiempo (h:mm)</span><div style="display:flex;align-items:center;gap:8px"><input id="tiempoJuego" class="input" style="width:96px;font-family:var(--mono);font-size:18px;padding:6px 10px;text-align:center" placeholder="1:30" autocomplete="off" title="Escribe el tiempo: 30 (minutos), 1:30, 2:00, 1h, 2 hrs… y presiona Enter"><span class="mono" id="tiempoTexto" style="font-size:13px;color:var(--ink-2)"></span></div></div>
           <div class="grupo"><span class="etq">Mazo</span><div class="seg" id="segMazo"></div></div>
           <div class="bots">
             <button class="btn fantasma" id="testBtn" title="Llena cada equipo con bots y arranca para probar sin celulares">🤖 Partida de prueba</button>
@@ -285,11 +285,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="sala.js?v=22"></script>
-<script src="mazos.js?v=22"></script>
-<script src="motor.js?v=22"></script>
-<script src="client.js?v=22"></script>
-<script src="dial.js?v=22"></script>
+<script src="sala.js?v=23"></script>
+<script src="mazos.js?v=23"></script>
+<script src="motor.js?v=23"></script>
+<script src="client.js?v=23"></script>
+<script src="dial.js?v=23"></script>
 <script src="sobremesa-marca.js" data-lugar="abajo-izq" data-tono="oscuro"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -308,12 +308,33 @@ function ajustarEscenario() {
 addEventListener('resize', ajustarEscenario);
 ajustarEscenario();
 
+// Tiempo de la partida: "30" = 30 min · "1:30" = 1 h 30 min · "1h", "2 hrs", "1.5 h", "90 min"
+function leerTiempo(txt) {
+  const t = String(txt || '').toLowerCase().replace(',', '.').replace(/\s+/g, '');
+  let m = t.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  m = t.match(/^(\d+(?:\.\d+)?)h(?:rs?|oras?)?(?:(\d{1,2})(?:m(?:in)?)?)?$/);
+  if (m) return Math.round(Number(m[1]) * 60) + Number(m[2] || 0);
+  m = t.match(/^(\d+)(?:m|min|mins|minutos?)?$/);
+  if (m) return Number(m[1]);
+  return null;
+}
+const hmm = min => Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0');
+const textoTiempo = min => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ' ' + m + ' min' : ''}` : `${m} min`; };
+function mandarTiempo() {
+  const inp = $('tiempoJuego'), min = leerTiempo(inp.value);
+  if (!min || min < 1 || min > 300) { inp.style.borderColor = 'var(--tomato)'; return false; }
+  inp.style.borderColor = '';
+  game.send({ type: 'setup', minutos: min });
+  return true;
+}
 let timerEnd = null;
 function tickTimer() {
   const rj = $('relojJuego');
   if (rj) {
     const s = Math.max(0, Math.ceil((Number(rj.dataset.fin) - Date.now()) / 1000));
-    rj.textContent = s > 0 ? `⏱ QUEDAN ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '⏱ TIEMPO CUMPLIDO · ÚLTIMA RONDA';
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, '0');
+    rj.textContent = s > 0 ? `⏱ QUEDAN ${h ? h + ':' + String(m).padStart(2, '0') : m}:${ss}` : '⏱ TIEMPO CUMPLIDO · ÚLTIMA RONDA';
     rj.style.color = s <= 60 ? 'var(--tomato)' : '';
     rj.style.fontWeight = '700';
   }
@@ -449,7 +470,8 @@ function renderLobby() {
   const tiempo = S.settings.modo === 'tiempo';
   $('segModo').innerHTML = seg(['vueltas', 'tiempo'], S.settings.modo || 'vueltas', 'data-modo', v => v === 'tiempo' ? '⏱ Tiempo' : 'Vueltas');
   $('segVueltas').innerHTML = seg([1, 2, 3], S.settings.vueltas, 'data-vueltas');
-  $('segMinutos').innerHTML = seg([10, 15, 20, 30, 45], S.settings.minutos, 'data-minutos');
+  if (document.activeElement !== $('tiempoJuego')) { $('tiempoJuego').value = hmm(S.settings.minutos); $('tiempoJuego').style.borderColor = ''; }
+  $('tiempoTexto').textContent = '= ' + textoTiempo(S.settings.minutos);
   $('grupoVueltas').classList.toggle('hidden', tiempo);
   $('grupoMinutos').classList.toggle('hidden', !tiempo);
   const nombreMazo = d => d.id === '02_spicy' ? 'Spicy 🌶' : esc(d.nombre);
@@ -457,7 +479,7 @@ function renderLobby() {
   const conGente = keys.filter(k => S.players.some(p => p.team === k)).length;
   $('startBtn').disabled = conGente < 2;
   const rondas = conGente * S.settings.vueltas;
-  $('startBtn').textContent = conGente < 2 ? 'Empezar ▶' : tiempo ? `Empezar · ${S.settings.minutos} min ▶` : `Empezar · ${rondas} rondas ▶`;
+  $('startBtn').textContent = conGente < 2 ? 'Empezar ▶' : tiempo ? `Empezar · ${textoTiempo(S.settings.minutos)} ▶` : `Empezar · ${rondas} rondas ▶`;
 }
 
 // Marcador: un recuadro por equipo con número, nombre, puntos y qué está haciendo
@@ -570,7 +592,10 @@ function pushNombres() {
     game.send({ type: 'setup', names });
   }, 250);
 }
-$('startBtn').addEventListener('click', () => { pushNombres(); setTimeout(() => game.send({ type: 'start' }), 300); });
+$('tiempoJuego').addEventListener('keydown', e => { if (e.key === 'Enter' && mandarTiempo()) e.target.blur(); });
+$('tiempoJuego').addEventListener('change', mandarTiempo);
+$('tiempoJuego').addEventListener('blur', () => { if (leerTiempo($('tiempoJuego').value)) render(); });
+$('startBtn').addEventListener('click', () => { if (S && S.settings.modo === 'tiempo') mandarTiempo(); pushNombres(); setTimeout(() => game.send({ type: 'start' }), 300); });
 $('againBtn').addEventListener('click', () => game.send({ type: 'reset' }));
 $('resetBtn').addEventListener('click', () => { if (confirm('¿Volver a la sala de espera? Se pierden los puntajes (los jugadores se mantienen).')) game.send({ type: 'reset' }); });
 $('endBtn').addEventListener('click', () => { if (confirm('¿Terminar la partida ahora? Se muestran los resultados con el marcador actual.')) game.send({ type: 'endGame' }); });
@@ -592,8 +617,6 @@ document.addEventListener('click', e => {
   if (eq) { $('equiposGrid').dataset.n = ''; game.send({ type: 'setup', numTeams: Number(eq.dataset.equipos) }); }
   const mo = e.target.closest('[data-modo]');
   if (mo) game.send({ type: 'setup', modo: mo.dataset.modo });
-  const mi = e.target.closest('[data-minutos]');
-  if (mi) game.send({ type: 'setup', minutos: Number(mi.dataset.minutos) });
   const vu = e.target.closest('[data-vueltas]');
   if (vu) game.send({ type: 'setup', vueltas: Number(vu.dataset.vueltas) });
   const dk = e.target.closest('[data-deck]');

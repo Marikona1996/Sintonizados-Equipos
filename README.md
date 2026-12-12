@@ -18,7 +18,7 @@ Versión de Sintonizados para **muchos equipos a la vez** (de 3 a 10, pensada pa
    - Equipos que adivinan: **4 / 3 / 2** según la cuña (fuera = 0).
    - Equipo psíquico: **+1 por cada equipo que sume**. Con la separación de 7° en la zona que da puntos (35°) caben **máximo 5 flechas**, así que el psíquico gana **máximo +5** (un equipo que adivina gana máximo 4).
 6. Gana el equipo con más puntos al terminar las vueltas.
-7. **Jugar por tiempo** (en la sala de espera, "Jugar por: ⏱ Tiempo" y los minutos: 10/15/20/30/45): los equipos psíquicos rotan sin límite hasta que se acaba el reloj. Cuando llega a 0, la ronda en curso se termina normal y después salen los resultados.
+7. **Jugar por tiempo** (en la sala de espera, "Jugar por: ⏱ Tiempo" y se escribe el tiempo: `30`, `1:30`, `2:00`, `1h`, `2 hrs`…; máximo 5 h): los equipos psíquicos rotan sin límite hasta que se acaba el reloj. Cuando llega a 0, la ronda en curso se termina normal y después salen los resultados.
 
 Tiempos aproximados: unos 2 min por ronda. 7 equipos × 2 vueltas = 14 rondas ≈ 30–35 min.
 

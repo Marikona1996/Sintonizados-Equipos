@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#f1e6cf">
 <title>Sintonizados · Equipos — Jugar</title>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <style>
   body { overscroll-behavior: none; }
   .page { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 16px 16px 44px; max-width: 560px; margin: 0 auto; }
@@ -82,9 +82,9 @@
   <div class="screen" id="screen"></div>
 </div>
 
-<script src="sala.js?v=22"></script>
-<script src="client.js?v=22"></script>
-<script src="dial.js?v=22"></script>
+<script src="sala.js?v=23"></script>
+<script src="client.js?v=23"></script>
+<script src="dial.js?v=23"></script>
 <script src="sobremesa-marca.js" data-lugar="abajo-der" data-tono="oscuro"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -246,7 +246,7 @@ function render() {
     return;
   }
 
-  const head = `<div class="row" style="justify-content:space-between;align-items:center"><span class="pill">Ronda ${S.round}${S.totalRounds ? ' de ' + S.totalRounds : S.restanteJuegoMs > 0 ? ' · ⏱ ' + Math.ceil(S.restanteJuegoMs / 60000) + ' min' : ' · última'}</span><span class="muted" style="font-weight:600;font-size:.85rem">Psíquico: <b class="team-${S.psyTeam} team-color">${teamName(S.psyTeam)}</b></span></div>`;
+  const head = `<div class="row" style="justify-content:space-between;align-items:center"><span class="pill">Ronda ${S.round}${S.totalRounds ? ' de ' + S.totalRounds : S.restanteJuegoMs > 0 ? ' · ⏱ ' + (S.restanteJuegoMs >= 3600000 ? Math.floor(S.restanteJuegoMs / 3600000) + ' h ' : '') + Math.ceil(S.restanteJuegoMs % 3600000 / 60000) + ' min' : ' · última'}</span><span class="muted" style="font-weight:600;font-size:.85rem">Psíquico: <b class="team-${S.psyTeam} team-color">${teamName(S.psyTeam)}</b></span></div>`;
   const card = S.card || { izquierda: '', derecha: '' };
   const pista = S.clue ? `<div class="center"><span class="clue">“${esc(S.clue)}”</span></div>` : '';
   const soyPsi = mt === S.psyTeam;
