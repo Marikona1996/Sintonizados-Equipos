@@ -64,11 +64,36 @@ window.Sala = (() => {
 
     if (m === "red") {
       const q = "canal=" + encodeURIComponent(nombre);
-      let cola = Promise.resolve();   // en orden: que un estado viejo no llegue después de uno nuevo
+      // Se mandan en orden, de uno en uno. Los mensajes que solo valen por el último (posición de la flecha,
+      // estado completo, latido) se REEMPLAZAN si todavía no salen: así la cola nunca crece mientras alguien
+      // arrastra la flecha y "Fijar" o el latido no se quedan atorados detrás de decenas de posiciones viejas.
+      const cola = [];
+      let enviando = false;
+      const bombear = () => {
+        if (enviando || !cola.length) return;
+        enviando = true;
+        const { ev, data } = cola.shift();
+        // con tiempo límite: un envío atorado no debe frenar a los siguientes
+        fetch("/relay/pub?" + q, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ev, data }), signal: AbortSignal.timeout(6000) })
+          .catch(() => {})
+          .finally(() => { enviando = false; bombear(); });
+      };
+      const claveDe = (ev, data) => {
+        const t = data && data.type;
+        if (ev === "latido") return "latido";
+        if (t === "aim") return "aim:" + (data.team || "");
+        if (t === "latido" || t === "state") return t;
+        return null;
+      };
       return {
         publicar(ev, data) {
-          // con tiempo límite: un envío atorado no debe frenar a los siguientes
-          cola = cola.then(() => fetch("/relay/pub?" + q, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ev, data }), signal: AbortSignal.timeout(6000) })).catch(() => {});
+          // "Fijar" ya lleva la posición: las posiciones que no han salido sobran
+          if (data && data.type === "lock") for (let j = cola.length - 1; j >= 0; j--) if (cola[j].clave && cola[j].clave.startsWith("aim:")) cola.splice(j, 1);
+          const clave = claveDe(ev, data);
+          const i = clave ? cola.findIndex(x => x.clave === clave) : -1;
+          if (i >= 0) cola[i] = { ev, data, clave };
+          else cola.push({ ev, data, clave });
+          bombear();
         },
         suscribir(fn) { red.agregar(nombre, rewind, fn); },
       };

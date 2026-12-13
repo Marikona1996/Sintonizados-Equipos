@@ -58,7 +58,7 @@ window.MotorSintonizados = (() => {
   const NOMBRES_BOT = ['Lupita', 'Memo', 'Chuy', 'Paty', 'Toño', 'Rocío', 'Beto', 'Mayra', 'Nacho', 'Gaby', 'Pepe', 'Sofi', 'Lalo', 'Vero', 'Quique', 'Fer', 'Chela', 'Rafa', 'Lucy', 'Poncho', 'Tere', 'Güero', 'Nena', 'Pancho', 'Lola', 'Kike', 'Male', 'Chava', 'Coco', 'Tavo'];
   const pausa = (min = 1000, max = 4000) => min + Math.random() * (max - min);
   const ESPERA_SIN_SENAL = 30000;   // equipo psíquico sin nadie con señal: se espera y luego pasa el siguiente equipo
-  const SIN_SENAL_MS = 15000;
+  const SIN_SENAL_MS = 20000;
   const SALA_VENCE = 12 * 60 * 60 * 1000;
   const GUARDADO = 'sin_tele_equipos';
 
@@ -438,9 +438,9 @@ window.MotorSintonizados = (() => {
       for (const c of clients()) c.send({ type: 'state', state: viewFor(c) });
     }
     // La flecha secreta del representante: solo la ven los de su propio equipo
-    function avisarAim(t) {
+    function avisarAim(t, quien) {
       const aviso = { type: 'aim', team: t, angle: state.aims[t] };
-      for (const c of conns.values()) { const p = state.players[c.playerId]; if (p && p.team === t) c.send(aviso); }
+      for (const c of conns.values()) { const p = state.players[c.playerId]; if (p && p.team === t && c !== quien) c.send(aviso); }
     }
 
     function quitarJugador(id) {
@@ -510,7 +510,7 @@ window.MotorSintonizados = (() => {
         if (!Number.isFinite(a)) return;
         state.aims[me.team] = Math.max(0, Math.min(180, Math.round(a * 10) / 10));
         saveState();
-        return avisarAim(me.team);
+        return avisarAim(me.team, client);
       }
       if (type === 'lock' && esRep && !state.guesses[me.team].locked) {
         const a = Math.max(0, Math.min(180, Math.round(Number(msg.angle) * 10) / 10));
