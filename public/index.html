@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sintonizados · Equipos — Pantalla</title>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <style>
   /* Escenario de 1280×720 que se escala para llenar la ventana (igual que Sintonizados). */
   html.tv, html.tv body { height: 100%; overflow: hidden; }
@@ -286,11 +286,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="sala.js?v=25"></script>
-<script src="mazos.js?v=25"></script>
-<script src="motor.js?v=25"></script>
-<script src="client.js?v=25"></script>
-<script src="dial.js?v=25"></script>
+<script src="sala.js?v=26"></script>
+<script src="mazos.js?v=26"></script>
+<script src="motor.js?v=26"></script>
+<script src="client.js?v=26"></script>
+<script src="dial.js?v=26"></script>
 <script src="sobremesa-marca.js" data-lugar="abajo-izq" data-tono="oscuro"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -532,6 +532,7 @@ function renderJuego() {
   if (S.phase === 'psychic') {
     status = `<h2>🔮 <span ${tc}>${esc(psyT.name)}</span> ${S.side ? 'está pensando su pista' : 'está sacando una tarjeta'}</h2><p class="pulse">Todo el equipo ve el objetivo en su celular. Pónganse de acuerdo… ¡sin que los demás escuchen!</p>`;
     pie = 'Los demás equipos: preparen a su representante';
+    controls = `<button class="btn fantasma" id="redrawBtn" title="Le da otra tarjeta al equipo psíquico (por si está muy difícil)">🔄 Otra tarjeta</button>`;
     if (!S.players.some(p => p.team === S.psyTeam && p.connected)) {
       pie = `⚠ NADIE DE ${esc(psyT.name)} TIENE SEÑAL · LOS ESPERAMOS (QUE VUELVAN A ENTRAR CON EL QR)`;
       alerta = true;
@@ -623,6 +624,7 @@ $('qrCapa').addEventListener('click', e => { if (e.target.id === 'qrCapa') { qrA
 document.addEventListener('click', e => {
   if (!game) return;
   if (e.target.id === 'nextBtn') game.send({ type: 'next' });
+  if (e.target.id === 'redrawBtn' && confirm('¿Darle otra tarjeta al equipo psíquico?')) game.send({ type: 'redraw' });
   if (e.target.id === 'revealBtn' && confirm('¿Cerrar la ronda ya? Los equipos que no fijaron se quedan donde tengan su flecha.')) game.send({ type: 'forceReveal' });
   const eq = e.target.closest('[data-equipos]');
   if (eq) { $('equiposGrid').dataset.n = ''; game.send({ type: 'setup', numTeams: Number(eq.dataset.equipos) }); }

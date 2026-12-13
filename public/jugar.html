@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#f1e6cf">
 <title>Sintonizados · Equipos — Jugar</title>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <style>
   body { overscroll-behavior: none; }
   .page { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 16px 16px 44px; max-width: 560px; margin: 0 auto; }
@@ -84,9 +84,9 @@
   <div class="screen" id="screen"></div>
 </div>
 
-<script src="sala.js?v=25"></script>
-<script src="client.js?v=25"></script>
-<script src="dial.js?v=25"></script>
+<script src="sala.js?v=26"></script>
+<script src="client.js?v=26"></script>
+<script src="dial.js?v=26"></script>
 <script src="sobremesa-marca.js" data-lugar="abajo-der" data-tono="oscuro"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -264,11 +264,13 @@ function render() {
         <div class="card center" style="padding:12px"><div class="pill">🔮 Su equipo es el psíquico</div><h2 style="margin-top:8px">Elijan un lado de la tarjeta</h2><p class="muted" style="margin:6px 0 0;font-size:.88rem">Lo puede hacer cualquiera del equipo. Después todos verán el objetivo.</p></div>
         <div class="deck"><div class="stack s1"></div><div class="stack s2"></div><div class="anim" id="pcardAnim"><div class="pcard" id="pcard">${face('lado1', 'front', 'Lado 1')}${face('lado2', 'back', 'Lado 2')}</div></div></div>
         <button class="btn big block red" id="useSide">Usar este lado</button>
-        <button class="btn ghost block" id="flip">Voltear tarjeta</button>`, 'psy-pick-' + sides.lado1.izquierda + '|' + sides.lado2.izquierda)) {
+        <button class="btn ghost block" id="flip">Voltear tarjeta</button>
+        <button class="btn ghost block" id="otraTarjeta">🔄 Otra tarjeta (si está muy difícil)</button>`, 'psy-pick-' + sides.lado1.izquierda + '|' + sides.lado2.izquierda)) {
         const pc = $('pcard');
         const flip = () => pc.classList.toggle('flipped');
         pc.onclick = flip; $('flip').onclick = flip;
         $('useSide').onclick = () => game.send({ type: 'chooseSide', side: pc.classList.contains('flipped') ? 'lado2' : 'lado1' });
+        $('otraTarjeta').onclick = () => { const anim = $('pcardAnim'); if (anim) anim.classList.add('out'); setTimeout(() => game.send({ type: 'redraw' }), anim ? 320 : 0); };
       }
       return;
     }
@@ -281,7 +283,9 @@ function render() {
         <p class="muted center" style="margin:0;font-size:.88rem">Todo su equipo ve este objetivo. Pónganse de acuerdo en una pista que lo ubique entre los dos extremos. <b>Ganan +${S.psiPorEquipo} por cada equipo que atine</b>: ¡que sea clara para todos!</p>
         <input id="clue" class="input" placeholder="La pista del equipo" maxlength="200" autocomplete="off">
         <button class="btn big block red" id="begin">¡Mandar pista e iniciar!</button>
-        <div class="status-line">La manda una sola persona del equipo</div>`, 'psy-target')) {
+        <div class="status-line">La manda una sola persona del equipo</div>
+        <button class="btn ghost block" id="otraTarjeta">🔄 Cambiar tarjeta (si está muy difícil)</button>`, 'psy-target')) {
+        $('otraTarjeta').onclick = () => { if (confirm('¿Cambiar la tarjeta? Les sale otra y eligen lado de nuevo.')) game.send({ type: 'redraw' }); };
         let armado = false;
         $('begin').onclick = () => {
           if (!$('clue').value.trim()) { $('clue').focus(); return; }

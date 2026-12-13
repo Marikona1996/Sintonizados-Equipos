@@ -487,7 +487,8 @@ window.MotorSintonizados = (() => {
       const enPsi = me && me.team === state.psyTeam;
 
       // Equipo psíquico: cualquiera del equipo saca la tarjeta, elige lado y manda la pista
-      if (type === 'redraw' && enPsi && state.phase === 'psychic' && !state.side) { drawCard(); return broadcast(); }
+      // Otra tarjeta (por si está muy difícil): el equipo psíquico o la tele, mientras no hayan mandado la pista
+      if (type === 'redraw' && (enPsi || client.role === 'host') && state.phase === 'psychic') { drawCard(); return broadcast(); }
       if (type === 'chooseSide' && enPsi && state.phase === 'psychic' && !state.side) {
         if (msg.side !== 'lado1' && msg.side !== 'lado2') return;
         chooseSide(msg.side);
