@@ -338,13 +338,7 @@ window.MotorSintonizados = (() => {
           if (!state.side) return { key: 'lado:' + k, ms: pausa(1500, 3500), run: () => chooseSide(Math.random() < 0.5 ? 'lado1' : 'lado2') };
           return { key: 'pista:' + k, ms: pausa(2000, 4000), run: () => beginGuess(pistaBot(activeSide(), state.target)) };
         }
-        if (!humanos.length && !bots.length) {
-          if (!room.sinSenalDesde || room.sinSenalClave !== k) { room.sinSenalDesde = Date.now(); room.sinSenalClave = k; }
-          return { key: 'sinsenal:' + k, ms: Math.max(0, room.sinSenalDesde + ESPERA_SIN_SENAL - Date.now()), run: () => {
-            log('equipo psíquico sin señal: pasa el siguiente equipo');
-            nextRound();
-          } };
-        }
+        // Equipo psíquico sin señal: NO se salta su turno; se le espera (la tele puede saltarlo a mano)
       }
       const sinHumanos = !Object.values(state.players).some(p => !p.bot && p.connected);
       if (state.phase === 'reveal' && sinHumanos && Object.values(state.players).some(p => p.bot)) {
@@ -570,6 +564,18 @@ window.MotorSintonizados = (() => {
         // Mismo equipo psíquico, tarjeta nueva; los representantes vuelven a ser los mismos
         const reps = { ...state.reps };
         for (const id of Object.values(reps)) if (state.players[id]) state.players[id].yaRep = false;
+        startRound();
+        return broadcast();
+      }
+      // Elegir a mano qué equipo es el psíquico (por si se saltó a alguien): se regresa a su lugar en el orden
+      // y de ahí se sigue normal. Los puntos ya dados se quedan.
+      if (type === 'setPsy' && ['psychic', 'guessing', 'reveal'].includes(state.phase) && llavesActivas().includes(msg.team) && teamPlayers(msg.team, false).length) {
+        let idx = -1;
+        for (let i = Math.min(state.roundIdx, state.order.length - 1); i >= 0; i--) if (state.order[i] === msg.team) { idx = i; break; }
+        if (idx < 0) idx = state.order.indexOf(msg.team, state.roundIdx);
+        if (idx < 0) { state.order.splice(state.roundIdx + 1, 0, msg.team); idx = state.roundIdx + 1; }
+        // Si había una ronda a medias (sin destapar), no cuenta
+        state.roundIdx = idx;
         startRound();
         return broadcast();
       }

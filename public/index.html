@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sintonizados · Equipos — Pantalla</title>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <style>
   /* Escenario de 1280×720 que se escala para llenar la ventana (igual que Sintonizados). */
   html.tv, html.tv body { height: 100%; overflow: hidden; }
@@ -248,6 +248,7 @@
       <div class="herr">
         <span id="controls" style="display:contents"></span>
         <button class="btn fantasma" id="repeatBtn" title="Vuelve a empezar esta ronda con el mismo equipo psíquico y otra tarjeta">↻ Repetir ronda</button>
+        <button class="btn fantasma" id="psyBtn" title="Elegir qué equipo es el psíquico ahora (por si se saltó a alguien)">🔮 Elegir psíquico</button>
         <button class="btn fantasma" id="skipBtn" title="Pasa al siguiente equipo psíquico">⏭ Saltar equipo</button>
         <button class="btn fantasma" id="endBtn" title="Termina la partida ahora y muestra los resultados">■ Terminar</button>
         <button class="btn fantasma" id="resetBtn" title="Vuelve a la sala de espera">Reiniciar</button>
@@ -285,11 +286,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="sala.js?v=24"></script>
-<script src="mazos.js?v=24"></script>
-<script src="motor.js?v=24"></script>
-<script src="client.js?v=24"></script>
-<script src="dial.js?v=24"></script>
+<script src="sala.js?v=25"></script>
+<script src="mazos.js?v=25"></script>
+<script src="motor.js?v=25"></script>
+<script src="client.js?v=25"></script>
+<script src="dial.js?v=25"></script>
 <script src="sobremesa-marca.js" data-lugar="abajo-izq" data-tono="oscuro"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -531,8 +532,8 @@ function renderJuego() {
   if (S.phase === 'psychic') {
     status = `<h2>🔮 <span ${tc}>${esc(psyT.name)}</span> ${S.side ? 'está pensando su pista' : 'está sacando una tarjeta'}</h2><p class="pulse">Todo el equipo ve el objetivo en su celular. Pónganse de acuerdo… ¡sin que los demás escuchen!</p>`;
     pie = 'Los demás equipos: preparen a su representante';
-    if (S.esperaPsiquicoMs != null) {
-      pie = `⚠ NADIE DE ${esc(psyT.name)} TIENE SEÑAL · PASA EL SIGUIENTE EQUIPO EN <span id="esperaPsi" data-fin="${Date.now() + S.esperaPsiquicoMs}">${Math.ceil(S.esperaPsiquicoMs / 1000)}</span> S`;
+    if (!S.players.some(p => p.team === S.psyTeam && p.connected)) {
+      pie = `⚠ NADIE DE ${esc(psyT.name)} TIENE SEÑAL · LOS ESPERAMOS (QUE VUELVAN A ENTRAR CON EL QR)`;
       alerta = true;
     }
   } else if (S.phase === 'guessing') {
@@ -599,6 +600,16 @@ $('startBtn').addEventListener('click', () => { if (S && S.settings.modo === 'ti
 $('againBtn').addEventListener('click', () => game.send({ type: 'reset' }));
 $('resetBtn').addEventListener('click', () => { if (confirm('¿Volver a la sala de espera? Se pierden los puntajes (los jugadores se mantienen).')) game.send({ type: 'reset' }); });
 $('endBtn').addEventListener('click', () => { if (confirm('¿Terminar la partida ahora? Se muestran los resultados con el marcador actual.')) game.send({ type: 'endGame' }); });
+$('psyBtn').addEventListener('click', () => {
+  if (!S) return;
+  const keys = S.teamKeys.filter(k => S.players.some(p => p.team === k));
+  const r = prompt('¿Qué equipo es el psíquico ahora? Escribe su número:\n\n' + keys.map(k => `${numDe(k)}. ${S.teams[k].name}${k === S.psyTeam ? '  (ahora)' : ''}`).join('\n') +
+    '\n\nEmpieza una ronda nueva con ese equipo y de ahí sigue el orden. Los puntos ya dados se quedan.');
+  if (r == null) return;
+  const k = 'ABCDEFGHIJ'[Number(String(r).trim()) - 1];
+  if (!k || !keys.includes(k)) { alert('Ese número de equipo no está jugando.'); return; }
+  game.send({ type: 'setPsy', team: k });
+});
 $('skipBtn').addEventListener('click', () => { if (confirm('¿Saltar a este equipo? Pasa el siguiente equipo psíquico.')) game.send({ type: 'skipTurn' }); });
 $('repeatBtn').addEventListener('click', () => {
   const aviso = '¿Repetir esta ronda?\n\nLa juega otra vez el mismo equipo psíquico, con una tarjeta nueva.' + (S && S.phase === 'reveal' ? '\nSe quitan los puntos que se acaban de dar.' : '');
